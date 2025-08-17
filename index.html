@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metro Route Mapping</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.8.0/dist/leaflet.css" />
+      <script src="https://unpkg.com/leaflet@1.8.0/dist/leaflet.js"></script>   
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            color: #333;
+            background-image: url('background.jpg'); /* Add your background image path */
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        header {
+            background-color: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo img {
+            width: 80px;
+            height: 80px;
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            flex-grow: 1;
+        }
+
+        nav ul {
+            list-style-type: none;
+            display: flex;
+        }
+
+        nav ul li {
+            margin-right: 20px;
+        }
+
+        nav ul li a {
+            color: #fff;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        nav ul li a:hover {
+            text-decoration: underline;
+        }
+
+        .corridors {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .corridors a {
+            padding: 10px 20px;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            text-decoration: none;
+            margin: 0 10px;
+            transition: background-color 0.3s ease, transform 0.3s ease;
+        }
+
+        .corridors a:hover {
+            background-color: #555;
+            transform: scale(1.05);
+        }
+
+        .search-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .search-fields {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .search-input {
+            padding: 10px;
+            width: 200px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        .search-btn {
+            padding: 10px 20px;
+            background-color: #333;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .search-btn:hover {
+            background-color: #555;
+        }
+
+        .section {
+            padding: 50px 20px;
+            background-color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .section h2 {
+            margin-bottom: 20px;
+            font-size: 28px;
+            color: #333;
+        }
+
+        .section p {
+            font-size: 18px;
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .routes-image {
+            width: 80%; /* Adjusted width for the image */
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .attractions-container {
+            margin-top: 20px;
+        }
+
+        .attractions-slider {
+            position: relative;
+            max-width: 100%;
+            margin: 0 auto;
+            overflow: hidden;
+        }
+
+        .attractions-images {
+            display: flex;
+            transition: transform 0.5s ease-in-out;
+        }
+
+        .attractions-images img {
+            width: 50%;
+            height: auto;
+            border-radius: 8px;
+        }
+
+        .attractions-buttons {
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .attractions-buttons button {
+            background-color: #333;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 10px 20px;
+            margin: 0 5px;
+            cursor: pointer;
+        }
+
+        .attractions-buttons button:hover {
+            background-color: #555;
+        }
+
+        footer {
+            background-color: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            text-align: center;
+            padding: 10px 0;
+            position: relative;
+            bottom: 0;
+            width: 100%;
+        }
+        .routes-image {
+            width: 60%; /* Adjusted width to 60% of the container */
+            height: auto; /* Maintain aspect ratio */
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin: 20px auto; /* Center the image and add vertical spacing */
+            display: block; /* Ensure the image is centered */
+        }
+        #map {
+            height: 20px;
+            width: 100%;
+            margin: 0 auto;
+            border-radius: 8px;
+        }
+        .station-label {
+            font-size: 12px; /* Adjust this to make the text smaller */
+            white-space: nowrap; /* Prevents wrapping of text */
+        }
+
+        .leaflet-tooltip.station-label {
+            background: white;
+            border: none;
+            font-weight:1000;
+            box-shadow: none;
+            padding: 0;
+            pointer-events: none;
+        }
+
+
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <img src="logo1.png" alt="Metro Logo">
+        </div>
+        <div class="header-title">
+            PUNE METRO ROUTE MAPPING
+        </div>
+        <nav>
+            <ul>
+                <li><a href="#home">Home</a></li>
+                <li><a href="#routes">Routes</a></li>
+                <li><a href="#about">About</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="corridors">
+        <a href="corrider1.html">Corridor 1 (Purple line)</a>
+        <a href="corrider2.html">Corridor 2 (Blue line)</a>
+    </div>
+
+    <div class="search-container">
+        <h1>Find Your Route</h1>
+        <div class="search-fields">
+            <input type="text" placeholder="From" class="search-input">
+            <input type="text" placeholder="To" class="search-input">
+            <button class="search-btn">Search</button>
+        </div>
+    </div>
+
+    <main>
+        <!-- Routes Section -->
+        <div id="routes" class="section">
+            <h2>Routes</h2>
+            <div id="map" style="height: 500px; width: 80%; margin: 0 auto; border-radius: 8px;"></div>
+
+   <div id="map"></div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+    // Initialize the map
+    var map = L.map('map').setView([18.5204, 73.8567], 11); // Pune center coordinates
+
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // Custom icons
+    var blueIcon = new L.Icon({
+                    iconUrl: 'blueicon.png', // Replace with your actual icon path
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41],
+                    popupAnchor: [1, -34],
+                    shadowSize: [41, 41]
+                });
+
+                var purpleIcon = new L.Icon({
+                    iconUrl: 'purpleicon.png', // Replace with your actual icon path
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41],
+                    popupAnchor: [1, -34],
+                    shadowSize: [41, 41]
+                });
+
+    // Metro stations (Corridor 1 and 2)
+    var stations = {
+        "PCMC": [18.6298, 73.8007],
+        "Sant Tukaram Nagar": [18.6204, 73.8077],
+        "Bhosari": [18.6176, 73.8295],
+        "Kasarwadi": [18.6022, 73.8310],
+        "Phugewadi": [18.5898, 73.8327],
+        "Dapodi": [18.5807, 73.8332],
+        "Bopodi": [18.5689, 73.8372],
+        "Khadki": [18.5626, 73.8383],
+        "Range Hill": [18.5522, 73.8412],
+        "Shivajinagar": [18.5293, 73.8471],
+        "Civil Court": [18.5204, 73.8567],
+        "Budhwar Peth": [18.5189, 73.8531],
+        "Mandai": [18.5148, 73.8503],
+        "Swargate": [18.5017, 73.8634],
+        "Vanaz": [18.5082, 73.8214],
+        "Garware College": [18.5153, 73.8356],
+        "Deccan Gymkhana": [18.5193, 73.8407],
+        "Chhatrapati Sambhaji Udyan": [18.5236, 73.8452],
+        "Mangalwar Peth": [18.5274, 73.8710],
+        "Pune Railway Station": [18.5309, 73.8766],
+        "Bund Garden": [18.5453, 73.8836],
+        "Yerawada": [18.5627, 73.8772],
+        "Kalyani Nagar": [18.5645, 73.8923],
+        "Ramwadi": [18.5666, 73.9121]
+    };
+
+    // Adding station markers with labels (popups for station names)
+    var stationMarkers = {};
+for (var station in stations) {
+    stationMarkers[station] = L.marker(stations[station])
+        .addTo(map)
+        .bindTooltip(station, { 
+            permanent: true, 
+            direction: 'right', 
+            className: 'station-label', 
+            offset: L.point(10, 0)  // Offset the tooltip a little to the right
+        })
+        .openTooltip();
+}
+
+
+    // Corridor 1 Route (Purple)
+    var corridor1 = [
+        stations["PCMC"],
+        stations["Sant Tukaram Nagar"],
+        stations["Bhosari"],
+        stations["Kasarwadi"],
+        stations["Phugewadi"],
+        stations["Dapodi"],
+        stations["Bopodi"],
+        stations["Khadki"],
+        stations["Range Hill"],
+        stations["Shivajinagar"],
+        stations["Civil Court"],
+        stations["Budhwar Peth"],
+        stations["Mandai"],
+        stations["Swargate"]
+    ];
+
+    // Adding the purple line for Corridor 1
+    var polyline1 = L.polyline(corridor1, { color: 'purple', weight: 5 }).addTo(map);
+
+    // Corridor 2 Route (Light Blue)
+    var corridor2 = [
+        stations["Vanaz"],
+        stations["Garware College"],
+        stations["Deccan Gymkhana"],
+        stations["Chhatrapati Sambhaji Udyan"],
+        stations["Civil Court"],
+        stations["Pune Railway Station"],
+        stations["Bund Garden"],
+        stations["Yerawada"],
+        stations["Kalyani Nagar"],
+        stations["Ramwadi"]
+    ];
+
+    // Adding the light blue line for Corridor 2
+    var polyline2 = L.polyline(corridor2, { color: 'blue', weight: 5 }).addTo(map);
+
+    // Automatically adjust the map view to fit all markers
+    var group = new L.featureGroup(Object.values(stationMarkers));
+    map.fitBounds(group.getBounds()); // Adjust map to show all markers and routes
+</script>
+
+            <p>Explore the different routes available in the Pune Metro. Choose between Corridor 1 and Corridor 2 to see the stations and plan your journey accordingly.</p>
+        </div>
+
+        <!-- About Section -->
+        <div id="about" class="section">
+            <h2>About Pune Metro</h2>
+            <p>Pune Metro is an urban Mass Rapid Transit System (MRTS) that aims to provide efficient and eco-friendly public transport in the city. The project was conceived to address the growing traffic issues and provide a sustainable solution for Pune's transportation needs.</p>
+            <p>The metro network consists of two corridors: Corridor 1 from PCMC to Swargate and Corridor 2 from Vanaz to Ramwadi. The project, initially planned in 2009, has undergone several phases from the idea stage to implementation, and is now a vital part of Pune's public transport infrastructure.</p>
+            <p>With state-of-the-art facilities, seamless connectivity, and focus on passenger comfort, Pune Metro is designed to revolutionize the way people commute in the city.</p>
+        </div>
+
+        <!-- Attractions Slider -->
+        <div class="attractions-container">
+            <h2>Attractions</h2>
+            <div class="attractions-slider">
+                <div class="attractions-images">
+                    <img src="https://www.punemetrorail.org/img/photos/p04.jpg" alt="Attraction 1"> <!-- Replace with actual image paths -->
+                    <img src="https://www.punemetrorail.org/img/photos/p01.jpg" alt="Attraction 2">
+                    <img src="https://www.punemetrorail.org/img/photos/WhatsApp%20Image%202023-03-16%20at%2012.16.39.jpeg" alt="Attraction 3">
+                    <img src="https://www.punemetrorail.org/img/photos/1f6ca20f-af90-4ee1-88b3-415ae3c84099.jpg" alt="Attraction 3">
+                    <img src="https://www.punemetrorail.org/img/photos/4ac04f97-c545-4865-a0dc-bb895dc6cd16.jpg" alt="Attraction 3">
+                    <img src="https://www.punemetrorail.org/img/photos/SRI_5150.JPG" alt="Attraction 3">
+                </div>
+            </div>
+            <div class="attractions-buttons">
+                <button onclick="previousImage()">&#10094;</button>
+                <button onclick="nextImage()">&#10095;</button>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 Metro Transit. All rights reserved.</p>
+    </footer>
+
+    <script>
+        let currentIndex = 0;
+
+function showImage(index) {
+    const images = document.querySelector('.attractions-images');
+    const totalImages = images.children.length;
+    
+    // If index goes beyond the last image, reset to the first
+    if (index >= totalImages) {
+        currentIndex = 0;
+    } 
+    // If index goes before the first image, reset to the last
+    else if (index < 0) {
+        currentIndex = totalImages - 1;
+    } 
+    // Otherwise, update the index normally
+    else {
+        currentIndex = index;
+    }
+    
+    // Adjust the translation based on the current index
+    images.style.transform = `translateX(${-currentIndex * 100}%)`;
+}
+
+function nextImage() {
+    showImage(currentIndex + 1);
+}
+
+function previousImage() {
+    showImage(currentIndex - 1);
+}
+
+// Initialize with the first image
+showImage(currentIndex);
+
+    </script>
+<script>
+    // Capture input from user
+    document.querySelector('.search-btn').addEventListener('click', function() {
+        var fromStation = document.querySelector('.search-input:nth-child(1)').value;
+        var toStation = document.querySelector('.search-input:nth-child(2)').value;
+
+        if (stations[fromStation] && stations[toStation]) {
+            findShortestRoute(fromStation, toStation);
+        } else {
+            alert('Invalid station names!');
+        }
+    });
+
+    function findShortestRoute(from, to) {
+        // Implement Dijkstra's Algorithm here
+        var graph = {
+    // Corridor 1 (PCMC to Swargate)
+    "PCMC": { "Sant Tukaram Nagar": 1, "Bhosari": 2 },
+    "Sant Tukaram Nagar": { "PCMC": 1, "Bhosari": 2 },
+    "Bhosari": { "Sant Tukaram Nagar": 2, "Kasarwadi": 1 },
+    "Kasarwadi": { "Bhosari": 1, "Phugewadi": 1 },
+    "Phugewadi": { "Kasarwadi": 1, "Dapodi": 2 },
+    "Dapodi": { "Phugewadi": 2, "Bopodi": 1 },
+    "Bopodi": { "Dapodi": 1, "Khadki": 1 },
+    "Khadki": { "Bopodi": 1, "Range Hill": 1 },
+    "Range Hill": { "Khadki": 1, "Shivajinagar": 2 },
+    "Shivajinagar": { "Range Hill": 2, "Civil Court": 1 },
+    "Civil Court": { "Shivajinagar": 1, "Budhwar Peth": 1 },
+    "Budhwar Peth": { "Civil Court": 1, "Mandai": 1 },
+    "Mandai": { "Budhwar Peth": 1, "Swargate": 1 },
+    "Swargate": { "Mandai": 1 },
+
+    // Corridor 2 (Vanaz to Ramwadi)
+    "Vanaz": { "Garware College": 2 },
+    "Garware College": { "Vanaz": 2, "Deccan Gymkhana": 1 },
+    "Deccan Gymkhana": { "Garware College": 1, "Chhatrapati Sambhaji Udyan": 1 },
+    "Chhatrapati Sambhaji Udyan": { "Deccan Gymkhana": 1, "Civil Court": 2 },
+    "Civil Court": { "Chhatrapati Sambhaji Udyan": 2, "Mangalwar Peth": 2 },
+    "Mangalwar Peth": { "Civil Court": 2, "Pune Railway Station": 1 },
+    "Pune Railway Station": { "Mangalwar Peth": 1, "Bund Garden": 1 },
+    "Bund Garden": { "Pune Railway Station": 1, "Yerawada": 2 },
+    "Yerawada": { "Bund Garden": 2, "Kalyani Nagar": 1 },
+    "Kalyani Nagar": { "Yerawada": 1, "Ramwadi": 2 },
+    "Ramwadi": { "Kalyani Nagar": 2 }
+};
+
+
+        var result = dijkstra(graph, from, to);
+        if (result.path.length > 0) {
+            highlightRoute(result.path);
+        }
+    }
+
+    // Dijkstra's Algorithm
+    function dijkstra(graph, start, end) {
+        var distances = {};
+        var prev = {};
+        var pq = new PriorityQueue();
+
+        for (var node in graph) {
+            if (node === start) {
+                distances[node] = 0;
+                pq.enqueue([node, 0]);
+            } else {
+                distances[node] = Infinity;
+            }
+            prev[node] = null;
+        }
+
+        while (!pq.isEmpty()) {
+            var [currentNode, currentDistance] = pq.dequeue();
+
+            if (currentNode === end) {
+                var path = [];
+                while (prev[currentNode]) {
+                    path.unshift(currentNode);
+                    currentNode = prev[currentNode];
+                }
+                return { distance: currentDistance, path: [start].concat(path) };
+            }
+
+            for (var neighbor in graph[currentNode]) {
+                var newDist = currentDistance + graph[currentNode][neighbor];
+                if (newDist < distances[neighbor]) {
+                    distances[neighbor] = newDist;
+                    prev[neighbor] = currentNode;
+                    pq.enqueue([neighbor, newDist]);
+                }
+            }
+        }
+
+        return { distance: Infinity, path: [] };
+    }
+
+    // Helper: Priority Queue
+    class PriorityQueue {
+        constructor() {
+            this.collection = [];
+        }
+
+        enqueue(element) {
+            this.collection.push(element);
+            this.collection.sort((a, b) => a[1] - b[1]);
+        }
+
+        dequeue() {
+            return this.collection.shift();
+        }
+
+        isEmpty() {
+            return this.collection.length === 0;
+        }
+    }
+
+    // Highlight the shortest path on the map
+    function highlightRoute(route) {
+        var latlngs = route.map(station => stations[station]);
+        var polyline = L.polyline(latlngs, { color: 'red', weight: 8 }).addTo(map);
+    }
+</script>
+</body>
+</html>
